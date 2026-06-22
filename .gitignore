@@ -1,12 +1,21 @@
+# rust
 /target/
+*.profraw
+
+# node
 /web/node_modules/
 /web/dist/
 /web/.svelte-kit/
 /web/.vite/
-/.DS_Store
+
+# os
+.DS_Store
+
+# logs
 *.log
 *.pid
-*.profraw
+
+# env
 .env
 .env.*
 !.env.example

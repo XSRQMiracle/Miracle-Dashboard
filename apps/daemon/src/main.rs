@@ -69,7 +69,7 @@ struct PartialConfig {
 #[derive(Debug, Parser)]
 #[command(
     name = "miracle-dashboard",
-    about = "A lightweight macOS/Linux system dashboard"
+    about = "A lightweight cross-platform system dashboard"
 )]
 struct Cli {
     #[arg(long, value_name = "FILE")]

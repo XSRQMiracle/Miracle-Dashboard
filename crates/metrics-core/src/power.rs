@@ -1,4 +1,4 @@
-use crate::model::{Availability, PowerMetrics};
+use crate::model::PowerMetrics;
 
 pub fn sample_power() -> Option<PowerMetrics> {
     #[cfg(target_os = "macos")]
@@ -11,15 +11,19 @@ pub fn sample_power() -> Option<PowerMetrics> {
         return linux::sample_power();
     }
 
+    #[cfg(target_os = "windows")]
+    {
+        return windows::sample_power();
+    }
+
     #[allow(unreachable_code)]
     None
 }
 
 #[cfg(target_os = "macos")]
 mod macos {
+    use crate::model::{Availability, PowerMetrics};
     use std::process::Command;
-
-    use super::*;
 
     pub fn sample_power() -> Option<PowerMetrics> {
         let output = Command::new("ioreg")
@@ -145,9 +149,8 @@ mod macos {
 
 #[cfg(target_os = "linux")]
 mod linux {
+    use crate::model::{Availability, PowerMetrics};
     use std::{fs, path::Path};
-
-    use super::*;
 
     pub fn sample_power() -> Option<PowerMetrics> {
         let root = Path::new("/sys/class/power_supply");
@@ -205,5 +208,75 @@ mod linux {
 
     fn read_number(path: &Path, name: &str) -> Option<u64> {
         read_string(path, name)?.parse::<u64>().ok()
+    }
+}
+
+#[cfg(target_os = "windows")]
+mod windows {
+    use crate::model::{Availability, PowerMetrics};
+    use windows::Win32::System::Power::{
+        GetSystemPowerStatus, SYSTEM_POWER_STATUS,
+    };
+
+    pub fn sample_power() -> Option<PowerMetrics> {
+        unsafe {
+            let mut status = SYSTEM_POWER_STATUS::default();
+            if GetSystemPowerStatus(&mut status).is_err() {
+                return None;
+            }
+
+            // BatteryFlag & 128 = no battery (desktop without UPS)
+            if status.BatteryFlag & 128 != 0 {
+                return Some(PowerMetrics {
+                    availability: Availability::unavailable("no battery"),
+                    source: "windows".to_string(),
+                    battery_percent: 0.0,
+                    status: "no_battery".to_string(),
+                    is_charging: false,
+                    is_plugged_in: status.ACLineStatus == 1,
+                    power_watts: None,
+                    voltage_volts: None,
+                    current_amps: None,
+                    time_remaining_minutes: None,
+                    cycle_count: None,
+                    temperature_celsius: None,
+                });
+            }
+
+            let is_charging = status.BatteryFlag & 8 != 0;
+            let is_plugged_in = status.ACLineStatus == 1;
+            let battery_percent = if status.BatteryLifePercent != 255 {
+                status.BatteryLifePercent as f32
+            } else {
+                0.0
+            };
+            let status_str = if is_charging {
+                "charging"
+            } else if is_plugged_in {
+                "on_ac"
+            } else {
+                "on_battery"
+            }.to_string();
+            let time_remaining = if !is_plugged_in && status.BatteryLifeTime != 0xFFFFFFFF {
+                Some(status.BatteryLifeTime / 60)
+            } else {
+                None
+            };
+
+            Some(PowerMetrics {
+                availability: Availability::available(),
+                source: "windows".to_string(),
+                battery_percent,
+                status: status_str,
+                is_charging,
+                is_plugged_in,
+                power_watts: None,
+                voltage_volts: None,
+                current_amps: None,
+                time_remaining_minutes: time_remaining,
+                cycle_count: None,
+                temperature_celsius: None,
+            })
+        }
     }
 }
