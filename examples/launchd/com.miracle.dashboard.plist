@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.miracle.dashboard</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/miracle-dashboard</string>
+    <string>--bind</string>
+    <string>127.0.0.1:7319</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>MIRACLE_INTERVAL_MS</key>
+    <string>1000</string>
+    <key>MIRACLE_RETENTION_SECONDS</key>
+    <string>900</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/tmp/miracle-dashboard.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/miracle-dashboard.err</string>
+</dict>
+</plist>

@@ -1,0 +1,27 @@
+[package]
+name = "daemon"
+version = "0.1.0-dev"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+build = "build.rs"
+
+[dependencies]
+anyhow.workspace = true
+axum = { version = "0.8.7", features = ["ws"] }
+chrono.workspace = true
+clap = { version = "4.5.53", features = ["derive"] }
+include_dir = "0.7.4"
+metrics-core = { path = "../../crates/metrics-core" }
+mime_guess = "2.0.5"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { version = "1.48.0", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+toml = "0.9.8"
+tracing.workspace = true
+tracing-subscriber = { version = "0.3.20", features = ["env-filter", "fmt"] }
+
+[build-dependencies]
+walkdir = "2.5.0"

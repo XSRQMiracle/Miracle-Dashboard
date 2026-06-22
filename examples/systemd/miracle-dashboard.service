@@ -1,0 +1,22 @@
+[Unit]
+Description=Miracle Dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=miracle-dashboard
+Group=miracle-dashboard
+Environment=MIRACLE_BIND=127.0.0.1:7319
+Environment=MIRACLE_INTERVAL_MS=1000
+Environment=MIRACLE_RETENTION_SECONDS=900
+ExecStart=/usr/local/bin/miracle-dashboard
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

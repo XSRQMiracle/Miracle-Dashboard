@@ -1,0 +1,6 @@
+bind = "127.0.0.1:7319"
+interval_ms = 1000
+retention_seconds = 900
+process_limit = 12
+enable_prometheus = false
+# auth_token = "change-me"

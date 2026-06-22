@@ -1,0 +1,12 @@
+/target/
+/web/node_modules/
+/web/dist/
+/web/.svelte-kit/
+/web/.vite/
+/.DS_Store
+*.log
+*.pid
+*.profraw
+.env
+.env.*
+!.env.example
