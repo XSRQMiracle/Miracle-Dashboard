@@ -2,39 +2,39 @@
 
 [简体中文](README.zh-CN.md) | English
 
-Miracle Dashboard is a lightweight local system monitor for macOS and Linux. It runs as a single Rust daemon and serves a Svelte dashboard that can stay open on an always-on browser screen, similar to the Performance tab in Windows Task Manager but with CPU, GPU, memory, disk, network, power, sensors, processes, and alerts on one page.
+Miracle Dashboard is a lightweight cross-platform system monitor for macOS, Linux, and Windows. It runs as a single Rust daemon and serves a Svelte dashboard that can stay open on an always-on browser screen, similar to the Performance tab in Windows Task Manager but with CPU, GPU, memory, disk, network, power, sensors, processes, and alerts on one page
 
 ## Highlights
 
-- Single local daemon with embedded WebUI, no database and no agent cluster.
-- One backend sampler feeds all browser clients, so extra dashboards do not multiply polling work.
-- Real-time WebSocket updates with an in-memory history buffer for recent sparklines.
-- Compact dark UI built for 1080p, 4K, and landscape wall displays.
-- macOS Apple Silicon GPU, CPU clock, temperature, and power data through `macmon`.
-- Linux NVIDIA GPU data through NVML, with best-effort Intel and AMD GPU providers.
-- Optional bearer-token protection when binding outside localhost.
-- Optional Prometheus text metrics.
+- Single local daemon with embedded WebUI, no database and no agent cluster
+- One backend sampler feeds all browser clients, so extra dashboards do not multiply polling work
+- Real-time WebSocket updates with an in-memory history buffer for recent sparklines
+- Compact dark UI built for 1080p, 4K, and landscape wall displays
+- macOS Apple Silicon GPU, CPU clock, temperature, and power data through `macmon`
+- Linux NVIDIA GPU data through NVML, with best-effort Intel and AMD GPU providers
+- Optional bearer-token protection when binding outside localhost
+- Optional Prometheus text metrics
 
 ## Platform Support
 
-| Area | macOS Apple Silicon | Linux |
-| --- | --- | --- |
-| CPU, memory, disks, networks, processes | `sysinfo` | `sysinfo` |
-| Sensors | `sysinfo` where available | `sysinfo` where available |
-| Battery and battery-side power | `ioreg` | `/sys/class/power_supply` |
-| GPU | `macmon` | NVIDIA NVML, `intel_gpu_top -J`, `amd-smi`/`rocm-smi` |
-| Service examples | launchd plist | systemd unit |
+| Area | macOS Apple Silicon | Linux | Windows |
+| --- | --- | --- | --- |
+| CPU, memory, disks, networks, processes | `sysinfo` | `sysinfo` | `sysinfo` |
+| Sensors | `sysinfo` where available | `sysinfo` where available | `sysinfo` where available |
+| Battery and battery-side power | `ioreg` | `/sys/class/power_supply` | `GetSystemPowerStatus` |
+| GPU | `macmon` | NVIDIA NVML, `intel_gpu_top -J`, `amd-smi`/`rocm-smi` | NVIDIA NVML |
+| Service examples | launchd plist | systemd unit | WinSW |
 
-Unavailable providers return structured `status: "unavailable"` data with a reason, so the dashboard keeps running when a driver, tool, sensor, or permission is missing.
+Unavailable providers return structured `status: "unavailable"` data with a reason, so the dashboard keeps running when a driver, tool, sensor, or permission is missing
 
 ## Requirements
 
-- Rust 1.95 or newer.
-- Node.js 22 for building the WebUI. The repo includes `.node-version`; `fnm use` works well.
-- macOS: Xcode Command Line Tools. If your selected Xcode cannot run `xcrun`, set `DEVELOPER_DIR=/Library/Developer/CommandLineTools`.
-- Linux NVIDIA GPU metrics: installed NVIDIA driver with NVML available.
-- Linux Intel GPU metrics: `intel_gpu_top` available in `PATH`.
-- Linux AMD GPU metrics: `amd-smi` or `rocm-smi` available in `PATH`.
+- Rust 1.95 or newer
+- Node.js 22 for building the WebUI. The repo includes `.node-version`; `fnm use` works well
+- macOS: Xcode Command Line Tools. If your selected Xcode cannot run `xcrun`, set `DEVELOPER_DIR=/Library/Developer/CommandLineTools`
+- Linux NVIDIA GPU metrics: installed NVIDIA driver with NVML available
+- Linux Intel GPU metrics: `intel_gpu_top` available in `PATH`
+- Linux AMD GPU metrics: `amd-smi` or `rocm-smi` available in `PATH`
 
 ## Quick Start
 
@@ -46,13 +46,24 @@ npm --prefix web run build
 cargo run -p daemon -- --bind 127.0.0.1:7319
 ```
 
-Open <http://127.0.0.1:7319>.
+Open <http://127.0.0.1:7319>
 
 On Macs with a broken selected Xcode toolchain, run the daemon commands with:
 
 ```sh
 DEVELOPER_DIR=/Library/Developer/CommandLineTools cargo run -p daemon -- --bind 127.0.0.1:7319
 ```
+
+### Windows
+
+```powershell
+cargo build --release -p daemon
+.\target\release\daemon.exe --config config.example.toml
+```
+
+Open http://127.0.0.1:7319
+
+> **Note**: NVIDIA GPU monitoring requires an NVIDIA driver. On WDDM mode, reported VRAM usage may be incomplete
 
 ## Useful Commands
 
@@ -112,11 +123,11 @@ miracle-dashboard \
   --enable-prometheus true
 ```
 
-When binding outside localhost, set `--auth-token` or `MIRACLE_AUTH_TOKEN` unless the dashboard is already protected by another trusted network boundary.
+When binding outside localhost, set `--auth-token` or `MIRACLE_AUTH_TOKEN` unless the dashboard is already protected by another trusted network boundary
 
 ## API
 
-All API routes accept authentication through `Authorization: Bearer <token>`, `x-miracle-token: <token>`, or `?token=<token>` when an auth token is configured.
+All API routes accept authentication through `Authorization: Bearer <token>`, `x-miracle-token: <token>`, or `?token=<token>` when an auth token is configured
 
 | Route | Purpose |
 | --- | --- |
@@ -157,13 +168,13 @@ MetricsFrame {
 
 The first screen is the dashboard itself. There is no landing page. The UI includes:
 
-- CPU summary, dynamic clock, load average, and per-core bars.
-- GPU load, memory, clock, temperature, and power when available.
-- Memory and swap usage.
-- Battery, remaining time, charge/discharge power, cycle count, and temperature when a battery exists.
-- Disk capacity plus read/write throughput history.
-- Network address, receive/transmit throughput history, and interface selection.
-- Sensors, top processes, system information, live status, refresh rate, pause, and theme controls.
+- CPU summary, dynamic clock, load average, and per-core bars
+- GPU load, memory, clock, temperature, and power when available
+- Memory and swap usage
+- Battery, remaining time, charge/discharge power, cycle count, and temperature when a battery exists
+- Disk capacity plus read/write throughput history
+- Network address, receive/transmit throughput history, and interface selection
+- Sensors, top processes, system information, live status, refresh rate, pause, and theme controls
 
 ## Running as a Service
 
@@ -185,14 +196,47 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now miracle-dashboard
 ```
 
+### Windows
+
+```powershell
+# 1. Build the binary
+cargo build --release -p daemon
+
+# 2. Download WinSW v2.12.0 from:
+#    https://github.com/winsw/winsw/releases/tag/v2.12.0
+#    Get WinSW-x64.exe
+
+# 3. Set up service files in the same directory:
+#    - daemon.exe (from target/release/)
+#    - config.example.toml (renamed to config.toml)
+#    - miracle-dashboard.xml (from examples/windows/)
+#    - WinSW-x64.exe (renamed to miracle-dashboard.exe)
+#
+#    Then run as Administrator:
+miracle-dashboard.exe install
+miracle-dashboard.exe start
+
+# 4. Service will auto-start on boot
+#    To uninstall:
+miracle-dashboard.exe stop
+miracle-dashboard.exe uninstall
+```
+
+### Windows Known Limitations
+
+- **GPU Memory**: On WDDM mode, NVML-reported VRAM usage may be incomplete (GPU driver manages memory). TCC mode is more accurate
+- **Non-NVIDIA GPUs**: AMD/Intel GPUs are not supported on Windows yet. Only NVIDIA GPUs via NVML
+- **Sensor Data**: `sysinfo` on Windows provides limited sensor information compared to Linux
+- **Power/Battery**: `GetSystemPowerStatus` provides basic AC/battery status but not power consumption in watts
+
 ## Docker
 
 ```sh
-docker build -t miracle-dashboard:0.1.0-dev .
+docker build -t miracle-dashboard:0.1.0-dev 
 docker run --rm -p 7319:7319 miracle-dashboard:0.1.0-dev
 ```
 
-Containerized GPU and host-level sensor visibility depends on the container runtime, device mounts, and driver configuration.
+Containerized GPU and host-level sensor visibility depends on the container runtime, device mounts, and driver configuration
 
 ## Release
 
@@ -211,15 +255,15 @@ git push origin main --tags
 
 ## Security Notes
 
-Miracle Dashboard is read-only and does not expose process-kill or system mutation endpoints. By default it binds to `127.0.0.1:7319`. If you expose it to a LAN display, use a token or put it behind a trusted reverse proxy or private network.
+Miracle Dashboard is read-only and does not expose process-kill or system mutation endpoints. By default it binds to `127.0.0.1:7319`. If you expose it to a LAN display, use a token or put it behind a trusted reverse proxy or private network
 
 ## Project Layout
 
-- `apps/daemon`: Rust daemon, REST API, WebSocket stream, Prometheus rendering, embedded static assets.
-- `crates/metrics-core`: shared metric models, collectors, history buffer, GPU and power providers.
-- `web`: Svelte + TypeScript dashboard using `uPlot`.
-- `xtask`: convenience commands for WebUI bundling and release builds.
-- `examples`: launchd and systemd service examples.
+- `apps/daemon`: Rust daemon, REST API, WebSocket stream, Prometheus rendering, embedded static assets
+- `crates/metrics-core`: shared metric models, collectors, history buffer, GPU and power providers
+- `web`: Svelte + TypeScript dashboard using `uPlot`
+- `xtask`: convenience commands for WebUI bundling and release builds
+- `examples`: launchd and systemd service examples
 
 ## Reference Notes
 
@@ -230,4 +274,4 @@ The platform split follows the same spirit as btop's collectors: isolate OS-spec
 
 ## License
 
-MIT
+[MIT License](LICENSE)

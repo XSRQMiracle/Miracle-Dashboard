@@ -1,0 +1,21 @@
+<service>
+  <id>miracle-dashboard</id>
+  <name>Miracle Dashboard</name>
+  <description>Lightweight cross-platform system monitor daemon</description>
+
+  <executable>%BASE%\daemon.exe</executable>
+  <arguments>--config %BASE%\config.toml</arguments>
+
+  <startmode>Automatic</startmode>
+
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="20 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+
+  <env name="RUST_LOG" value="info"/>
+</service>

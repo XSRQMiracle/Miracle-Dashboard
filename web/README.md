@@ -1,6 +1,6 @@
 # Miracle Dashboard WebUI
 
-This directory contains the Svelte + TypeScript dashboard embedded by the Rust daemon.
+This directory contains the Svelte + TypeScript dashboard embedded by the Rust daemon
 
 ## Commands
 
@@ -33,4 +33,4 @@ npm --prefix web run build
 cargo run -p daemon -- --bind 127.0.0.1:7319
 ```
 
-The daemon embeds `web/dist` at compile time through `apps/daemon/build.rs`. If `web/dist` is missing, the daemon falls back to a minimal static page, so build the WebUI before release builds.
+The daemon embeds `web/dist` at compile time through `apps/daemon/build.rs`. If `web/dist` is missing, the daemon falls back to a minimal static page, so build the WebUI before release builds

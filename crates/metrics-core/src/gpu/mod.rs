@@ -8,7 +8,7 @@ mod amd;
 mod apple;
 #[cfg(target_os = "linux")]
 mod intel;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 mod nvidia;
 
 pub trait GpuProvider {
@@ -21,21 +21,36 @@ pub trait GpuProvider {
 }
 
 pub fn create_gpu_providers() -> Vec<Box<dyn GpuProvider>> {
-    let mut providers: Vec<Box<dyn GpuProvider>> = Vec::new();
-
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    {
-        providers.push(Box::new(apple::AppleGpuProvider::new()));
-    }
+    { return macos_providers(); }
 
     #[cfg(target_os = "linux")]
-    {
-        providers.push(Box::new(nvidia::NvidiaProvider::new()));
-        providers.push(Box::new(intel::IntelGpuTopProvider::new()));
-        providers.push(Box::new(amd::AmdProvider::new()));
-    }
+    { return linux_providers(); }
 
-    providers
+    #[cfg(target_os = "windows")]
+    { return windows_providers(); }
+
+    #[allow(unreachable_code)]
+    Vec::new()
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn macos_providers() -> Vec<Box<dyn GpuProvider>> {
+    vec![Box::new(apple::AppleGpuProvider::new())]
+}
+
+#[cfg(target_os = "linux")]
+fn linux_providers() -> Vec<Box<dyn GpuProvider>> {
+    vec![
+        Box::new(nvidia::NvidiaProvider::new()),
+        Box::new(intel::IntelGpuTopProvider::new()),
+        Box::new(amd::AmdProvider::new()),
+    ]
+}
+
+#[cfg(target_os = "windows")]
+fn windows_providers() -> Vec<Box<dyn GpuProvider>> {
+    vec![Box::new(nvidia::NvidiaProvider::new())]
 }
 
 pub fn gpu_capabilities(providers: &[Box<dyn GpuProvider>]) -> Vec<CapabilityStatus> {
@@ -56,10 +71,32 @@ pub fn gpu_capabilities(providers: &[Box<dyn GpuProvider>]) -> Vec<CapabilitySta
 }
 
 pub fn command_exists(command: &str) -> bool {
-    env::var_os("PATH")
-        .into_iter()
-        .flat_map(|paths| env::split_paths(&paths).collect::<Vec<PathBuf>>())
-        .any(|path| path.join(command).is_file())
+    let paths = match env::var_os("PATH") {
+        Some(p) => env::split_paths(&p).collect::<Vec<PathBuf>>(),
+        None => return false,
+    };
+
+    #[cfg(target_os = "windows")]
+    let extensions: Vec<String> = env::var("PATHEXT")
+        .unwrap_or_else(|_| ".EXE;.CMD;.BAT;.COM".to_string())
+        .split(';')
+        .map(|s| s.to_string())
+        .collect();
+
+    paths.into_iter().any(|dir| {
+        let full_path = dir.join(command);
+        #[cfg(not(target_os = "windows"))]
+        {
+            full_path.is_file()
+        }
+        #[cfg(target_os = "windows")]
+        {
+            extensions.iter().any(|ext| {
+                let path_with_ext = full_path.with_extension(ext.trim_start_matches('.'));
+                path_with_ext.is_file()
+            }) || full_path.is_file()
+        }
+    })
 }
 
 pub fn percent(used: u64, total: u64) -> Option<f32> {
@@ -68,12 +105,4 @@ pub fn percent(used: u64, total: u64) -> Option<f32> {
     } else {
         Some((used as f32 / total as f32) * 100.0)
     }
-}
-
-#[cfg(not(any(target_os = "linux", all(target_os = "macos", target_arch = "aarch64"))))]
-pub fn platform_gpu_unavailable() -> Vec<GpuMetrics> {
-    vec![GpuMetrics::unavailable(
-        "platform",
-        "No GPU provider is compiled for this platform",
-    )]
 }
